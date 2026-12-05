@@ -19,86 +19,92 @@ typedef struct { Vector2 pos; Vector2 vel; float life; float maxLife; Color colo
 
 typedef enum { STATE_MENU, STATE_GAME, STATE_GAMEOVER, STATE_WIN } GameState;
 
-// ФИКСИРОВАННАЯ КАРТА (0 - пол, 1 - стена, 2 - мебель)
+// Карта: 0 - асфальт, 1 - стена (здание), 2 - тротуар
 int map[MAP_ROWS][MAP_COLS] = {
     {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1},
-    {1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,1},
-    {1,0,2,2,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,2,2,0,0,0,1},
-    {1,0,2,2,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,2,2,0,0,0,1},
-    {1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,1},
+    {1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1},
+    {1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1},
+    {1,0,0,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,0,0,0,0,1},
+    {1,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,1},
+    {1,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,1},
+    {1,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,1},
+    {1,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,1},
+    {1,0,0,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,0,0,0,0,1},
     {1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1},
     {1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1},
     {1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1},
-    {1,0,0,0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1},
-    {1,0,0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,0,1},
-    {1,0,0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,0,1},
-    {1,0,0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,0,1},
-    {1,0,0,0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1},
-    {1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1},
-    {1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1},
-    {1,0,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,0,0,0,1},
-    {1,0,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,0,0,0,1},
+    {1,0,0,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,0,0,0,0,1},
+    {1,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,1},
+    {1,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,1},
+    {1,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,1},
+    {1,0,0,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,0,0,0,0,1},
     {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1}
 };
 
-// ВШИТЫЙ СПРАЙТ ДЭВИДА (24x32 пикселя)
-// 0 - прозрачный, 1 - черный, 2 - желтый (куртка), 3 - синий (штаны), 4 - кожа, 5 - волосы
-unsigned char davidSprite[32][24] = {
-    {0,0,0,0,0,0,0,0,0,5,5,5,5,0,0,0,0,0,0,0,0,0,0,0},
-    {0,0,0,0,0,0,0,0,5,5,5,5,5,5,0,0,0,0,0,0,0,0,0,0},
-    {0,0,0,0,0,0,0,0,5,5,5,5,5,5,0,0,0,0,0,0,0,0,0,0},
-    {0,0,0,0,0,0,0,0,0,4,4,4,4,0,0,0,0,0,0,0,0,0,0,0},
-    {0,0,0,0,0,0,0,0,4,4,4,4,4,4,0,0,0,0,0,0,0,0,0,0},
-    {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
-    {0,0,0,0,0,0,0,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,0,0},
-    {0,0,0,0,0,0,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,0},
-    {0,0,0,0,0,2,2,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0},
-    {0,0,0,0,2,2,2,2,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0},
-    {0,0,0,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0},
-    {0,0,0,2,2,2,2,2,1,1,1,1,1,1,2,2,2,2,2,0,0,0,0,0},
-    {0,0,0,2,2,2,2,2,1,1,1,1,1,1,2,2,2,2,2,0,0,0,0,0},
-    {0,0,0,2,2,2,2,2,1,1,1,1,1,1,2,2,2,2,2,0,0,0,0,0},
-    {0,0,0,2,2,2,2,2,1,1,1,1,1,1,2,2,2,2,2,0,0,0,0,0},
-    {0,0,0,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0},
-    {0,0,0,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0},
-    {0,0,0,0,2,2,2,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0},
-    {0,0,0,0,0,2,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,0},
-    {0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0},
-    {0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0},
-    {0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0},
-    {0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0},
-    {0,0,0,0,0,0,3,3,3,0,0,0,3,3,3,0,0,0,0,0,0,0,0,0},
-    {0,0,0,0,0,0,3,3,3,0,0,0,3,3,3,0,0,0,0,0,0,0,0,0},
-    {0,0,0,0,0,0,3,3,3,0,0,0,3,3,3,0,0,0,0,0,0,0,0,0},
-    {0,0,0,0,0,0,3,3,3,0,0,0,3,3,3,0,0,0,0,0,0,0,0,0},
-    {0,0,0,0,0,0,3,3,3,0,0,0,3,3,3,0,0,0,0,0,0,0,0,0},
-    {0,0,0,0,0,0,3,3,3,0,0,0,3,3,3,0,0,0,0,0,0,0,0,0},
-    {0,0,0,0,0,0,3,3,3,0,0,0,3,3,3,0,0,0,0,0,0,0,0,0},
-    {0,0,0,0,0,0,3,3,3,0,0,0,3,3,3,0,0,0,0,0,0,0,0,0},
-    {0,0,0,0,0,0,3,3,3,0,0,0,3,3,3,0,0,0,0,0,0,0,0,0}
+// СПРАЙТЫ (16x16, вид сверху как в GTA 1-2)
+// Дэвид: 1-черный, 2-желтый, 3-синий, 4-кожа, 5-волосы, 6-белый
+unsigned char davidSprite[16][16] = {
+    {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
+    {0,0,0,0,0,0,5,5,5,5,0,0,0,0,0,0},
+    {0,0,0,0,0,5,5,5,5,5,5,0,0,0,0,0},
+    {0,0,0,0,5,5,5,5,5,5,5,5,0,0,0,0},
+    {0,0,0,0,5,5,5,5,5,5,5,5,0,0,0,0},
+    {0,0,0,0,0,4,4,4,4,4,4,0,0,0,0,0},
+    {0,0,0,2,2,2,2,2,2,2,2,2,2,0,0,0},
+    {0,0,2,2,2,2,1,1,1,1,2,2,2,2,0,0},
+    {0,0,2,2,2,1,1,1,1,1,1,2,2,2,0,0},
+    {0,0,2,2,2,1,1,1,1,1,1,2,2,2,0,0},
+    {0,0,2,2,2,2,1,1,1,1,2,2,2,2,0,0},
+    {0,0,0,3,3,3,3,3,3,3,3,3,3,0,0,0},
+    {0,0,0,3,3,3,0,0,0,0,3,3,3,0,0,0},
+    {0,0,0,3,3,3,0,0,0,0,3,3,3,0,0,0},
+    {0,0,0,1,1,1,0,0,0,0,1,1,1,0,0,0},
+    {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0}
 };
 
-void DrawDavidSprite(float x, float y, float angle) {
-    for (int row = 0; row < 32; row++) {
-        for (int col = 0; col < 24; col++) {
-            int pixel = davidSprite[row][col];
+// Враг (Арасака): 1-черный, 6-белый, 7-красный
+unsigned char enemySprite[16][16] = {
+    {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
+    {0,0,0,0,0,0,6,6,6,6,0,0,0,0,0,0},
+    {0,0,0,0,0,6,6,6,6,6,6,0,0,0,0,0},
+    {0,0,0,0,6,6,6,6,6,6,6,6,0,0,0,0},
+    {0,0,0,0,6,6,6,6,6,6,6,6,0,0,0,0},
+    {0,0,0,0,0,6,6,6,6,6,6,0,0,0,0,0},
+    {0,0,0,6,6,6,6,6,6,6,6,6,6,0,0,0},
+    {0,0,6,6,6,6,7,7,7,7,6,6,6,6,0,0},
+    {0,0,6,6,6,7,7,7,7,7,7,6,6,6,0,0},
+    {0,0,6,6,6,7,7,7,7,7,7,6,6,6,0,0},
+    {0,0,6,6,6,6,7,7,7,7,6,6,6,6,0,0},
+    {0,0,0,6,6,6,6,6,6,6,6,6,6,0,0,0},
+    {0,0,0,6,6,6,0,0,0,0,6,6,6,0,0,0},
+    {0,0,0,6,6,6,0,0,0,0,6,6,6,0,0,0},
+    {0,0,0,1,1,1,0,0,0,0,1,1,1,0,0,0},
+    {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0}
+};
+
+void DrawSprite(unsigned char sprite[16][16], float x, float y, float scale, float angle) {
+    for (int row = 0; row < 16; row++) {
+        for (int col = 0; col < 16; col++) {
+            int pixel = sprite[row][col];
             if (pixel != 0) {
                 Color c = WHITE;
                 if (pixel == 1) c = BLACK;
-                else if (pixel == 2) c = (Color){255, 255, 0, 255}; // Желтая куртка
-                else if (pixel == 3) c = (Color){50, 50, 150, 255}; // Синие штаны
-                else if (pixel == 4) c = (Color){255, 200, 150, 255}; // Кожа
-                else if (pixel == 5) c = (Color){40, 30, 20, 255}; // Волосы
-
-                // Рисуем пиксель с учетом поворота (упрощенно, просто квадрат)
-                DrawRectangle(x + col * 2 - 24, y + row * 2 - 32, 2, 2, c);
+                else if (pixel == 2) c = (Color){255, 255, 0, 255};
+                else if (pixel == 3) c = (Color){50, 50, 150, 255};
+                else if (pixel == 4) c = (Color){255, 200, 150, 255};
+                else if (pixel == 5) c = (Color){40, 30, 20, 255};
+                else if (pixel == 6) c = (Color){200, 200, 200, 255};
+                else if (pixel == 7) c = (Color){200, 0, 0, 255};
+                
+                // Рисуем пиксель (без вращения для простоты, GTA 1-2 вид)
+                DrawRectangle(x + col * scale - 8 * scale, y + row * scale - 8 * scale, scale, scale, c);
             }
         }
     }
 }
 
 int main(void) {
-    SetConfigFlags(FLAG_VSYNC_HINT); // Убрали фуллскрин
+    SetConfigFlags(FLAG_VSYNC_HINT);
     InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Cyberpunk: Edgerunners - Night City");
     SetTargetFPS(60);
 
@@ -152,7 +158,7 @@ int main(void) {
     while (!WindowShouldClose()) {
         float dt = GetFrameTime();
         
-        if (shakeIntensity > 0) shakeIntensity -= dt * 30.0f; // Тряска затухает быстрее
+        if (shakeIntensity > 0) shakeIntensity -= dt * 30.0f;
         if (shakeIntensity < 0) shakeIntensity = 0;
 
         if (state == STATE_MENU) {
@@ -184,21 +190,21 @@ int main(void) {
 
             int checkX = (int)(nextX / TILE_SIZE);
             int checkY = (int)(playerPos.y / TILE_SIZE);
-            if (map[checkY][checkX] == 0) playerPos.x = nextX;
+            if (map[checkY][checkX] == 0 || map[checkY][checkX] == 2) playerPos.x = nextX;
 
             checkX = (int)(playerPos.x / TILE_SIZE);
             checkY = (int)(nextY / TILE_SIZE);
-            if (map[checkY][checkX] == 0) playerPos.y = nextY;
+            if (map[checkY][checkX] == 0 || map[checkY][checkX] == 2) playerPos.y = nextY;
 
             if (dashCooldown > 0) dashCooldown -= GetFrameTime();
             if (IsKeyPressed(KEY_SPACE) && dashCooldown <= 0) {
                 float dashX = playerPos.x + moveDir.x * 120;
                 float dashY = playerPos.y + moveDir.y * 120;
-                if (map[(int)(dashY/TILE_SIZE)][(int)(dashX/TILE_SIZE)] == 0) {
+                if (map[(int)(dashY/TILE_SIZE)][(int)(dashX/TILE_SIZE)] == 0 || map[(int)(dashY/TILE_SIZE)][(int)(dashX/TILE_SIZE)] == 2) {
                     playerPos.x = dashX;
                     playerPos.y = dashY;
                     dashCooldown = 0.4f;
-                    shakeIntensity = 1.0f; // Уменьшили тряску
+                    shakeIntensity = 1.0f;
                 }
             }
 
@@ -234,7 +240,7 @@ int main(void) {
                         }
                     }
                     shootTimer = weaponFireRate[currentWeapon];
-                    shakeIntensity = 2.0f; // Уменьшили тряску
+                    shakeIntensity = 2.0f;
                     
                     for(int p=0; p<5; p++) {
                         for(int pp=0; pp<MAX_PARTICLES; pp++) {
@@ -265,7 +271,7 @@ int main(void) {
                         if (CheckCollisionCircles(bullets[i].pos, 5, playerPos, 12)) {
                             playerHealth -= bullets[i].damage;
                             bullets[i].active = false;
-                            shakeIntensity = 4.0f; // Уменьшили тряску
+                            shakeIntensity = 4.0f;
                         }
                     } else {
                         for (int e = 0; e < MAX_ENEMIES; e++) {
@@ -275,7 +281,7 @@ int main(void) {
                                 bullets[i].active = false;
                                 if (enemies[e].hp <= 0) {
                                     enemies[e].alive = false;
-                                    shakeIntensity = 5.0f; // Уменьшили тряску
+                                    shakeIntensity = 5.0f;
                                     
                                     for (int p = 0; p < 30; p++) {
                                         for(int pp = 0; pp < MAX_PARTICLES; pp++) {
@@ -310,7 +316,7 @@ int main(void) {
                     if (dist > 250) {
                         float ex = enemies[e].pos.x + (dx / dist) * 150.0f * dt;
                         float ey = enemies[e].pos.y + (dy / dist) * 150.0f * dt;
-                        if (map[(int)(ey/TILE_SIZE)][(int)(ex/TILE_SIZE)] == 0) {
+                        if (map[(int)(ey/TILE_SIZE)][(int)(ex/TILE_SIZE)] == 0 || map[(int)(ey/TILE_SIZE)][(int)(ex/TILE_SIZE)] == 2) {
                             enemies[e].pos.x = ex;
                             enemies[e].pos.y = ey;
                         }
@@ -370,14 +376,14 @@ int main(void) {
                 int py = y * TILE_SIZE;
                 
                 if (map[y][x] == 0) {
-                    DrawRectangle(px, py, TILE_SIZE, TILE_SIZE, (Color){15, 15, 25, 255});
-                    DrawRectangleLines(px, py, TILE_SIZE, TILE_SIZE, (Color){30, 30, 50, 255});
+                    DrawRectangle(px, py, TILE_SIZE, TILE_SIZE, (Color){20, 20, 30, 255});
+                    DrawRectangleLines(px, py, TILE_SIZE, TILE_SIZE, (Color){30, 30, 45, 255});
                 } else if (map[y][x] == 1) {
                     DrawRectangle(px, py, TILE_SIZE, TILE_SIZE, (Color){40, 40, 50, 255});
                     DrawRectangleLines(px, py, TILE_SIZE, TILE_SIZE, (Color){255, 0, 150, 255});
                 } else if (map[y][x] == 2) {
-                    DrawRectangle(px + 4, py + 4, TILE_SIZE - 8, TILE_SIZE - 8, (Color){100, 50, 20, 255});
-                    DrawRectangleLines(px + 4, py + 4, TILE_SIZE - 8, TILE_SIZE - 8, (Color){200, 100, 0, 255});
+                    DrawRectangle(px, py, TILE_SIZE, TILE_SIZE, (Color){60, 60, 70, 255});
+                    DrawRectangleLines(px, py, TILE_SIZE, TILE_SIZE, (Color){80, 80, 90, 255});
                 }
             }
         }
@@ -393,16 +399,11 @@ int main(void) {
             if (enemies[i].alive) {
                 Color enemyColor = enemies[i].flashTimer > 0 ? WHITE : (Color){200, 0, 0, 255};
                 DrawCircle(enemies[i].pos.x, enemies[i].pos.y, 20, Fade(RED, 0.3f));
-                DrawRectangle(enemies[i].pos.x - 15, enemies[i].pos.y - 15, 30, 30, enemyColor);
-                DrawRectangleLines(enemies[i].pos.x - 15, enemies[i].pos.y - 15, 30, 30, BLACK);
+                DrawSprite(enemySprite, enemies[i].pos.x, enemies[i].pos.y, 2.0f, 0);
             }
         }
 
-        Vector2 mouse = GetMousePosition();
-        float angle = atan2f(mouse.y - playerPos.y, mouse.x - playerPos.x);
-        
-        // Рисуем Дэвида
-        DrawDavidSprite(playerPos.x, playerPos.y, angle);
+        DrawSprite(davidSprite, playerPos.x, playerPos.y, 2.0f, 0);
 
         for (int i = 0; i < MAX_BULLETS; i++) {
             if (bullets[i].active) {
@@ -426,9 +427,9 @@ int main(void) {
         if (state == STATE_MENU) {
             DrawRectangle(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, Fade(BLACK, 0.9f));
             
-            // Рисуем Дэвида в меню (увеличенного)
-            for (int row = 0; row < 32; row++) {
-                for (int col = 0; col < 24; col++) {
+            // Дэвид в меню (большой)
+            for (int row = 0; row < 16; row++) {
+                for (int col = 0; col < 16; col++) {
                     int pixel = davidSprite[row][col];
                     if (pixel != 0) {
                         Color c = WHITE;
@@ -437,7 +438,7 @@ int main(void) {
                         else if (pixel == 3) c = (Color){50, 50, 150, 255};
                         else if (pixel == 4) c = (Color){255, 200, 150, 255};
                         else if (pixel == 5) c = (Color){40, 30, 20, 255};
-                        DrawRectangle(SCREEN_WIDTH/2 - 120 + col * 10, SCREEN_HEIGHT/2 - 250 + row * 10, 10, 10, c);
+                        DrawRectangle(SCREEN_WIDTH/2 - 160 + col * 20, SCREEN_HEIGHT/2 - 250 + row * 20, 20, 20, c);
                     }
                 }
             }
