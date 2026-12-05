@@ -3,35 +3,61 @@
 #include <stdlib.h>
 #include <stdio.h>
 
-#define SCREEN_WIDTH 1280  // Увеличили разрешение для 16:9
+#define SCREEN_WIDTH 1280
 #define SCREEN_HEIGHT 720
+#define TILE_SIZE 40
+#define MAP_COLS 32
+#define MAP_ROWS 18
+
 #define MAX_BULLETS 200
 #define MAX_ENEMIES 15
 #define MAX_PARTICLES 500
-#define MAX_BARRELS 5
+#define MAX_WALLS 50
 
 typedef struct { Vector2 pos; Vector2 vel; bool active; float damage; Color color; bool isEnemy; } Bullet;
 typedef struct { Vector2 pos; bool alive; float shootTimer; float hp; } Enemy;
 typedef struct { Vector2 pos; Vector2 vel; float life; float maxLife; Color color; } Particle;
-typedef struct { Vector2 pos; bool active; float hp; } Barrel;
 
 typedef enum { STATE_MENU, STATE_GAME, STATE_GAMEOVER, STATE_WIN } GameState;
 
+// Карта (0 - пол, 1 - стена, 2 - мебель)
+int map[MAP_ROWS][MAP_COLS];
+
+void GenerateMap() {
+    for (int y = 0; y < MAP_ROWS; y++) {
+        for (int x = 0; x < MAP_COLS; x++) {
+            if (x == 0 || x == MAP_COLS - 1 || y == 0 || y == MAP_ROWS - 1) {
+                map[y][x] = 1; // Внешние стены
+            } else {
+                map[y][x] = 0; // Пол
+            }
+        }
+    }
+
+    // Внутренние стены (комнаты)
+    for (int x = 10; x < 15; x++) { map[5][x] = 1; }
+    for (int y = 5; y < 10; y++) { map[y][10] = 1; }
+    for (int x = 20; x < 25; x++) { map[12][x] = 1; }
+    
+    // Мебель (столы, кухня)
+    map[2][2] = 2; map[2][3] = 2; map[3][2] = 2;
+    map[15][25] = 2; map[15][26] = 2; map[15][27] = 2;
+    map[8][20] = 2; map[8][21] = 2;
+}
+
 int main(void) {
-    // Инициализация окна с флагом полноэкранного режима
     SetConfigFlags(FLAG_FULLSCREEN_MODE | FLAG_VSYNC_HINT);
     InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Hotline Miami: Night City 2077");
     SetTargetFPS(60);
 
     GameState state = STATE_MENU;
     Vector2 playerPos = { SCREEN_WIDTH/2, SCREEN_HEIGHT/2 };
-    float playerSpeed = 500.0f;
+    float playerSpeed = 400.0f;
     int playerHealth = 100;
     int currentWeapon = 0;
     
     float dashCooldown = 0;
     float sandevistanCooldown = 0;
-    float hackCooldown = 0;
     bool sandevistanActive = false;
     float sandevistanTimer = 0;
 
@@ -40,32 +66,30 @@ int main(void) {
     int weaponSpread[] = { 0, 5, 2 };
 
     Enemy enemies[MAX_ENEMIES];
-    Barrel barrels[MAX_BARRELS];
     Bullet bullets[MAX_BULLETS];
     Particle particles[MAX_PARTICLES];
 
-    // Функция сброса
     void ResetGame() {
+        GenerateMap();
         playerPos = (Vector2){ SCREEN_WIDTH/2, SCREEN_HEIGHT/2 };
         playerHealth = 100;
         currentWeapon = 0;
         dashCooldown = 0;
         sandevistanCooldown = 0;
-        hackCooldown = 0;
         sandevistanActive = false;
 
         for (int i = 0; i < MAX_ENEMIES; i++) {
-            enemies[i].pos = (Vector2){ (float)(rand() % (SCREEN_WIDTH - 200) + 100), (float)(rand() % (SCREEN_HEIGHT - 200) + 100) };
+            int gx, gy;
+            do {
+                gx = rand() % (MAP_COLS - 4) + 2;
+                gy = rand() % (MAP_ROWS - 4) + 2;
+            } while (map[gy][gx] != 0);
+            
+            enemies[i].pos = (Vector2){ gx * TILE_SIZE + TILE_SIZE/2, gy * TILE_SIZE + TILE_SIZE/2 };
             enemies[i].alive = true;
             enemies[i].shootTimer = 1.0f + (rand() % 100) / 100.0f;
             enemies[i].hp = 40;
         }
-
-        barrels[0] = (Barrel){{300, 200}, true, 30};
-        barrels[1] = (Barrel){{1000, 200}, true, 30};
-        barrels[2] = (Barrel){{300, 500}, true, 30};
-        barrels[3] = (Barrel){{1000, 500}, true, 30};
-        barrels[4] = (Barrel){{640, 100}, true, 30};
 
         for (int i = 0; i < MAX_BULLETS; i++) bullets[i].active = false;
         for (int i = 0; i < MAX_PARTICLES; i++) particles[i].life = 0;
@@ -99,22 +123,29 @@ int main(void) {
                 moveDir.x /= len; moveDir.y /= len;
             }
 
+            float nextX = playerPos.x + moveDir.x * playerSpeed * dt;
+            float nextY = playerPos.y + moveDir.y * playerSpeed * dt;
+
+            // Коллизии
+            int checkX = (int)(nextX / TILE_SIZE);
+            int checkY = (int)(playerPos.y / TILE_SIZE);
+            if (map[checkY][checkX] == 0) playerPos.x = nextX;
+
+            checkX = (int)(playerPos.x / TILE_SIZE);
+            checkY = (int)(nextY / TILE_SIZE);
+            if (map[checkY][checkX] == 0) playerPos.y = nextY;
+
             if (dashCooldown > 0) dashCooldown -= GetFrameTime();
             if (IsKeyPressed(KEY_SPACE) && dashCooldown <= 0) {
-                playerPos.x += moveDir.x * 200;
-                playerPos.y += moveDir.y * 200;
-                dashCooldown = 0.5f;
+                float dashX = playerPos.x + moveDir.x * 100;
+                float dashY = playerPos.y + moveDir.y * 100;
+                if (map[(int)(dashY/TILE_SIZE)][(int)(dashX/TILE_SIZE)] == 0) {
+                    playerPos.x = dashX;
+                    playerPos.y = dashY;
+                    dashCooldown = 0.5f;
+                }
             }
 
-            playerPos.x += moveDir.x * playerSpeed * dt;
-            playerPos.y += moveDir.y * playerSpeed * dt;
-
-            if (playerPos.x < 20) playerPos.x = 20;
-            if (playerPos.x > SCREEN_WIDTH - 20) playerPos.x = SCREEN_WIDTH - 20;
-            if (playerPos.y < 20) playerPos.y = 20;
-            if (playerPos.y > SCREEN_HEIGHT - 20) playerPos.y = SCREEN_HEIGHT - 20;
-
-            // Sandevistan
             if (sandevistanCooldown > 0) sandevistanCooldown -= GetFrameTime();
             if (IsKeyPressed(KEY_LEFT_SHIFT) && sandevistanCooldown <= 0) {
                 sandevistanActive = true;
@@ -122,31 +153,6 @@ int main(void) {
                 sandevistanCooldown = 8.0f;
             }
 
-            // HACK (Q) - Убивает ВСЕХ врагов
-            if (hackCooldown > 0) hackCooldown -= GetFrameTime();
-            if (IsKeyPressed(KEY_Q) && hackCooldown <= 0) {
-                for (int i = 0; i < MAX_ENEMIES; i++) {
-                    if (enemies[i].alive) {
-                        enemies[i].alive = false;
-                        // Красивый взрыв из частиц
-                        for (int p = 0; p < 30; p++) {
-                            for(int pp = 0; pp < MAX_PARTICLES; pp++) {
-                                if(particles[pp].life <= 0) {
-                                    particles[pp].pos = enemies[i].pos;
-                                    particles[pp].vel = (Vector2){ (rand()%200-100)*4, (rand()%200-100)*4 };
-                                    particles[pp].life = 1.0f;
-                                    particles[pp].maxLife = 1.0f;
-                                    particles[pp].color = (rand() % 2 == 0) ? PINK : SKYBLUE;
-                                    break;
-                                }
-                            }
-                        }
-                    }
-                }
-                hackCooldown = 10.0f; // Кулдаун
-            }
-
-            // Оружие
             if (IsKeyPressed(KEY_ONE)) currentWeapon = 0;
             if (IsKeyPressed(KEY_TWO)) currentWeapon = 1;
             if (IsKeyPressed(KEY_THREE)) currentWeapon = 2;
@@ -175,13 +181,14 @@ int main(void) {
                 }
             }
 
-            // Логика пуль
+            // Пули
             for (int i = 0; i < MAX_BULLETS; i++) {
                 if (bullets[i].active) {
                     bullets[i].pos.x += bullets[i].vel.x * dt;
                     bullets[i].pos.y += bullets[i].vel.y * dt;
 
-                    if (bullets[i].pos.x < 0 || bullets[i].pos.x > SCREEN_WIDTH || bullets[i].pos.y < 0 || bullets[i].pos.y > SCREEN_HEIGHT) {
+                    // Стены
+                    if (map[(int)(bullets[i].pos.y/TILE_SIZE)][(int)(bullets[i].pos.x/TILE_SIZE)] == 1) {
                         bullets[i].active = false;
                     }
 
@@ -191,36 +198,21 @@ int main(void) {
                             bullets[i].active = false;
                         }
                     } else {
-                        for (int b = 0; b < MAX_BARRELS; b++) {
-                            if (barrels[b].active && CheckCollisionCircles(bullets[i].pos, 5, barrels[b].pos, 25)) {
-                                barrels[b].hp -= bullets[i].damage;
-                                bullets[i].active = false;
-                                if (barrels[b].hp <= 0) {
-                                    barrels[b].active = false;
-                                    for (int e = 0; e < MAX_ENEMIES; e++) {
-                                        if (enemies[e].alive && CheckCollisionCircles(barrels[b].pos, 120, enemies[e].pos, 15)) {
-                                            enemies[e].alive = false;
-                                        }
-                                    }
-                                    if (CheckCollisionCircles(barrels[b].pos, 120, playerPos, 10)) playerHealth -= 50;
-                                }
-                            }
-                        }
-
                         for (int e = 0; e < MAX_ENEMIES; e++) {
                             if (enemies[e].alive && CheckCollisionCircles(bullets[i].pos, 5, enemies[e].pos, 15)) {
                                 enemies[e].hp -= bullets[i].damage;
                                 bullets[i].active = false;
                                 if (enemies[e].hp <= 0) {
                                     enemies[e].alive = false;
-                                    for (int p = 0; p < 15; p++) {
+                                    // Кровь
+                                    for (int p = 0; p < 20; p++) {
                                         for(int pp = 0; pp < MAX_PARTICLES; pp++) {
                                             if(particles[pp].life <= 0) {
                                                 particles[pp].pos = enemies[e].pos;
                                                 particles[pp].vel = (Vector2){ (rand()%200-100)*3, (rand()%200-100)*3 };
-                                                particles[pp].life = 0.5f + (rand()%100)/100.0f;
-                                                particles[pp].maxLife = particles[pp].life;
-                                                particles[pp].color = RED;
+                                                particles[pp].life = 2.0f;
+                                                particles[pp].maxLife = 2.0f;
+                                                particles[pp].color = (Color){200, 0, 0, 255}; // Темно-красная кровь
                                                 break;
                                             }
                                         }
@@ -242,8 +234,12 @@ int main(void) {
                     float dist = sqrtf(dx*dx + dy*dy);
                     
                     if (dist > 250) {
-                        enemies[e].pos.x += (dx / dist) * 120.0f * dt;
-                        enemies[e].pos.y += (dy / dist) * 120.0f * dt;
+                        float ex = enemies[e].pos.x + (dx / dist) * 120.0f * dt;
+                        float ey = enemies[e].pos.y + (dy / dist) * 120.0f * dt;
+                        if (map[(int)(ey/TILE_SIZE)][(int)(ex/TILE_SIZE)] == 0) {
+                            enemies[e].pos.x = ex;
+                            enemies[e].pos.y = ey;
+                        }
                     }
 
                     enemies[e].shootTimer -= dt;
@@ -269,14 +265,13 @@ int main(void) {
             if (aliveEnemies == 0) state = STATE_WIN;
             if (playerHealth <= 0) state = STATE_GAMEOVER;
 
-            // Частицы
             for (int i = 0; i < MAX_PARTICLES; i++) {
                 if (particles[i].life > 0) {
                     particles[i].life -= GetFrameTime();
                     particles[i].pos.x += particles[i].vel.x * dt;
                     particles[i].pos.y += particles[i].vel.y * dt;
-                    particles[i].vel.x *= 0.95f;
-                    particles[i].vel.y *= 0.95f;
+                    particles[i].vel.x *= 0.9f;
+                    particles[i].vel.y *= 0.9f;
                 }
             }
         }
@@ -284,79 +279,84 @@ int main(void) {
             if (IsKeyPressed(KEY_ENTER)) state = STATE_MENU;
         }
 
-        // --- ОТРИСОВКА (ВИЗУАЛ) ---
+        // --- ОТРИСОВКА (КИБЕРПАНК-ПИКСЕЛЬ-АРТ) ---
         BeginDrawing();
-        ClearBackground((Color){10, 10, 20, 255});
+        ClearBackground(BLACK);
+
+        // 1. Рисуем пол и стены (Тайлы)
+        for (int y = 0; y < MAP_ROWS; y++) {
+            for (int x = 0; x < MAP_COLS; x++) {
+                int px = x * TILE_SIZE;
+                int py = y * TILE_SIZE;
+                
+                if (map[y][x] == 0) {
+                    // Пол (темно-синий с сеткой)
+                    DrawRectangle(px, py, TILE_SIZE, TILE_SIZE, (Color){20, 20, 40, 255});
+                    DrawRectangleLines(px, py, TILE_SIZE, TILE_SIZE, (Color){30, 30, 60, 255});
+                } else if (map[y][x] == 1) {
+                    // Стены (серый бетон с неоновой полосой)
+                    DrawRectangle(px, py, TILE_SIZE, TILE_SIZE, (Color){50, 50, 60, 255});
+                    DrawRectangle(px, py, TILE_SIZE, 4, (Color){255, 0, 255, 255}); // Неоновая полоса
+                } else if (map[y][x] == 2) {
+                    // Мебель (коричневый стол)
+                    DrawRectangle(px + 4, py + 4, TILE_SIZE - 8, TILE_SIZE - 8, (Color){100, 50, 20, 255});
+                }
+            }
+        }
+
+        // 2. Кровь (под всеми)
+        for (int i = 0; i < MAX_PARTICLES; i++) {
+            if (particles[i].life > 0) {
+                float alpha = particles[i].life / particles[i].maxLife;
+                DrawCircle(particles[i].pos.x, particles[i].pos.y, 6, Fade(particles[i].color, alpha));
+            }
+        }
+
+        // 3. Враги (Арасака - красные пиксели)
+        for (int i = 0; i < MAX_ENEMIES; i++) {
+            if (enemies[i].alive) {
+                DrawRectangle(enemies[i].pos.x - 15, enemies[i].pos.y - 15, 30, 30, (Color){200, 0, 0, 255});
+                DrawRectangle(enemies[i].pos.x - 5, enemies[i].pos.y - 5, 10, 10, BLACK); // Глаз
+            }
+        }
+
+        // 4. Игрок (Ви)
+        Vector2 mouse = GetMousePosition();
+        float angle = atan2f(mouse.y - playerPos.y, mouse.x - playerPos.x);
         
-        // Сетка
-        for (int x = 0; x < SCREEN_WIDTH; x += 60) DrawLine(x, 0, x, SCREEN_HEIGHT, (Color){25, 25, 45, 255});
-        for (int y = 0; y < SCREEN_HEIGHT; y += 60) DrawLine(0, y, SCREEN_WIDTH, y, (Color){25, 25, 45, 255});
+        DrawRectangle(playerPos.x - 12, playerPos.y - 12, 24, 24, (Color){0, 200, 255, 255}); // Неоновый синий
+        DrawRectangleLines(playerPos.x - 12, playerPos.y - 12, 24, 24, WHITE);
+        DrawLine(playerPos.x, playerPos.y, playerPos.x + cosf(angle)*40, playerPos.y + sinf(angle)*40, WHITE); // Прицел
+
+        // 5. Пули
+        for (int i = 0; i < MAX_BULLETS; i++) {
+            if (bullets[i].active) {
+                DrawCircle(bullets[i].pos.x, bullets[i].pos.y, 4, bullets[i].color);
+            }
+        }
+
+        // 6. Интерфейс
+        DrawText(TextFormat("HP: %d", playerHealth), 20, 20, 40, PINK);
+        DrawText(TextFormat("WEAPON: %s", currentWeapon == 0 ? "PISTOL" : (currentWeapon == 1 ? "SHOTGUN" : "SMG")), 20, 70, 40, PINK);
+        if (sandevistanActive) DrawText("SANDEVISTAN ACTIVE", 20, 120, 30, SKYBLUE);
 
         if (state == STATE_MENU) {
+            DrawRectangle(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, Fade(BLACK, 0.8f));
             DrawText("HOTLINE MIAMI", SCREEN_WIDTH/2 - 280, SCREEN_HEIGHT/2 - 100, 80, PINK);
             DrawText("NIGHT CITY 2077", SCREEN_WIDTH/2 - 240, SCREEN_HEIGHT/2 - 10, 60, SKYBLUE);
             DrawText("PRESS ENTER TO START", SCREEN_WIDTH/2 - 200, SCREEN_HEIGHT/2 + 80, 40, WHITE);
-            
             DrawText("WASD - Move | Mouse - Aim | LMB - Shoot", SCREEN_WIDTH/2 - 300, SCREEN_HEIGHT - 120, 25, LIGHTGRAY);
-            DrawText("Space - Dash | Shift - Sandevistan | Q - Hack", SCREEN_WIDTH/2 - 300, SCREEN_HEIGHT - 80, 25, LIGHTGRAY);
+            DrawText("Space - Dash | Shift - Sandevistan", SCREEN_WIDTH/2 - 300, SCREEN_HEIGHT - 80, 25, LIGHTGRAY);
         }
-        else if (state == STATE_GAME) {
-            // Бочки (с неоновым свечением)
-            for (int i = 0; i < MAX_BARRELS; i++) {
-                if (barrels[i].active) {
-                    DrawCircle(barrels[i].pos.x, barrels[i].pos.y, 25, Fade(RED, 0.2f)); // Свечение
-                    DrawCircleLines(barrels[i].pos.x, barrels[i].pos.y, 25, RED);
-                    DrawCircle(barrels[i].pos.x, barrels[i].pos.y, 10, YELLOW); // Ядро
-                }
-            }
 
-            // Враги (Арасака)
-            for (int i = 0; i < MAX_ENEMIES; i++) {
-                if (enemies[i].alive) {
-                    DrawRectangle(enemies[i].pos.x - 15, enemies[i].pos.y - 15, 30, 30, LIGHTGRAY);
-                    DrawRectangle(enemies[i].pos.x - 10, enemies[i].pos.y - 5, 20, 6, RED); // Визор
-                    DrawCircle(enemies[i].pos.x, enemies[i].pos.y + 8, 4, RED); // Лого
-                }
-            }
-
-            // Частицы (кровь)
-            for (int i = 0; i < MAX_PARTICLES; i++) {
-                if (particles[i].life > 0) {
-                    float alpha = particles[i].life / particles[i].maxLife;
-                    DrawCircle(particles[i].pos.x, particles[i].pos.y, 4, Fade(particles[i].color, alpha));
-                }
-            }
-
-            // Игрок (Ви)
-            Vector2 mouse = GetMousePosition();
-            float angle = atan2f(mouse.y - playerPos.y, mouse.x - playerPos.x);
-            
-            DrawRectangle(playerPos.x - 15, playerPos.y - 15, 30, 30, (Color){20, 20, 20, 255}); // Тело
-            DrawRectangle(playerPos.x - 15, playerPos.y + 8, 30, 6, SKYBLUE); // Неоновая полоса
-            DrawRectangle(playerPos.x - 10, playerPos.y - 20, 20, 15, (Color){200, 200, 200, 255}); // Голова
-            DrawCircle(playerPos.x + 5, playerPos.y - 15, 3, RED); // Имплант
-            DrawLine(playerPos.x, playerPos.y, playerPos.x + cosf(angle)*40, playerPos.y + sinf(angle)*40, SKYBLUE); // Прицел
-
-            // Пули (с неоновым хвостом)
-            for (int i = 0; i < MAX_BULLETS; i++) {
-                if (bullets[i].active) {
-                    DrawCircle(bullets[i].pos.x, bullets[i].pos.y, 5, Fade(bullets[i].color, 0.5f)); // Свечение
-                    DrawCircle(bullets[i].pos.x, bullets[i].pos.y, 3, bullets[i].color); // Ядро
-                }
-            }
-
-            // Интерфейс
-            DrawText(TextFormat("HP: %d", playerHealth), 30, 30, 40, PINK);
-            DrawText(TextFormat("WEAPON: %s", currentWeapon == 0 ? "PISTOL" : (currentWeapon == 1 ? "SHOTGUN" : "SMG")), 30, 80, 40, PINK);
-            
-            if (sandevistanActive) DrawText("SANDEVISTAN ACTIVE", 30, 130, 30, SKYBLUE);
-            if (hackCooldown > 0) DrawText(TextFormat("HACK CD: %.1f", hackCooldown), 30, 170, 30, RED);
-        }
-        else if (state == STATE_GAMEOVER) {
+        if (state == STATE_GAMEOVER) {
+            DrawRectangle(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, Fade(BLACK, 0.8f));
             DrawText("FLATLINED", SCREEN_WIDTH/2 - 150, SCREEN_HEIGHT/2 - 50, 80, RED);
             DrawText("Press ENTER to return to menu", SCREEN_WIDTH/2 - 200, SCREEN_HEIGHT/2 + 50, 30, WHITE);
         }
-        else if (state == STATE_WIN) {
+
+        if (state == STATE_WIN) {
+            DrawRectangle(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, Fade(BLACK, 0.8f));
             DrawText("NIGHT CITY LEGEND", SCREEN_WIDTH/2 - 250, SCREEN_HEIGHT/2 - 50, 60, SKYBLUE);
             DrawText("Press ENTER to return to menu", SCREEN_WIDTH/2 - 200, SCREEN_HEIGHT/2 + 50, 30, WHITE);
         }
