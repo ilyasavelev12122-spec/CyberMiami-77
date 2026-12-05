@@ -383,7 +383,7 @@ int main(void) {
         DrawText(TextFormat("WEAPON: %s", currentWeapon == 0 ? "PISTOL" : (currentWeapon == 1 ? "SHOTGUN" : "SMG")), 30, 90, 40, SKYBLUE);
         
         if (sandevistanActive) {
-            DrawText("SANDEVISTAN ACTIVE", 30, 150, 30, CYAN);
+            DrawText("SANDEVISTAN ACTIVE", 30, 150, 30, SKYBLUE.);
             // Эффект линий при замедлении
             for(int i=0; i<10; i++) DrawLine(0, rand()%SCREEN_HEIGHT, SCREEN_WIDTH, rand()%SCREEN_HEIGHT, Fade(CYAN, 0.1f));
         }
@@ -391,7 +391,7 @@ int main(void) {
         if (state == STATE_MENU) {
             DrawRectangle(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, Fade(BLACK, 0.9f));
             DrawText("HOTLINE MIAMI", SCREEN_WIDTH/2 - 300, SCREEN_HEIGHT/2 - 150, 100, PINK);
-            DrawText("NIGHT CITY 2077", SCREEN_WIDTH/2 - 240, SCREEN_HEIGHT/2 - 30, 60, CYAN);
+            DrawText("NIGHT CITY 2077", SCREEN_WIDTH/2 - 240, SCREEN_HEIGHT/2 - 30, 60, SKYBLUE.);
             DrawText("PRESS ENTER TO START", SCREEN_WIDTH/2 - 200, SCREEN_HEIGHT/2 + 80, 40, WHITE);
             
             // Мигающая рамка
@@ -408,7 +408,7 @@ int main(void) {
 
         if (state == STATE_WIN) {
             DrawRectangle(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, Fade(BLACK, 0.9f));
-            DrawText("NIGHT CITY LEGEND", SCREEN_WIDTH/2 - 280, SCREEN_HEIGHT/2 - 50, 70, CYAN);
+            DrawText("NIGHT CITY LEGEND", SCREEN_WIDTH/2 - 280, SCREEN_HEIGHT/2 - 50, 70, SKYBLUE.);
             DrawText("Press ENTER to return to menu", SCREEN_WIDTH/2 - 200, SCREEN_HEIGHT/2 + 60, 30, WHITE);
         }
 
