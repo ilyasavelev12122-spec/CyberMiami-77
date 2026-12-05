@@ -1,0 +1,31 @@
+name: Build Windows EXE
+on: [push, workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Setup MinGW
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: mingw-w64-x86_64-gcc
+
+      - name: Download Raylib
+        run: |
+          Invoke-WebRequest -Uri "https://github.com/raysan5/raylib/releases/download/5.0/raylib-5.0_win64_mingw-w64.zip" -OutFile "raylib.zip"
+          Expand-Archive -Path "raylib.zip" -DestinationPath "."
+
+      - name: Compile
+        shell: msys2 {0}
+        run: |
+          gcc main.c -o game.exe -I./raylib-5.0_win64_mingw-w64/include -L./raylib-5.0_win64_mingw-w64/lib -lraylib -lopengl32 -lgdi32 -lwinmm -static
+
+      - name: Upload EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: Cyberpunk-Miami-Windows
+          path: game.exe
