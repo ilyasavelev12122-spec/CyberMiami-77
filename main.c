@@ -14,7 +14,7 @@
 #define MAX_PARTICLES 800
 
 typedef struct { Vector2 pos; Vector2 vel; bool active; float damage; Color color; bool isEnemy; } Bullet;
-typedef struct { Vector2 pos; bool alive; float shootTimer; float hp; float flashTimer; } Enemy;
+typedef struct { Vector2 pos; bool alive; float shootTimer; float hp; float flashTimer; float angle; } Enemy;
 typedef struct { Vector2 pos; Vector2 vel; float life; float maxLife; Color color; float size; } Particle;
 
 typedef enum { STATE_MENU, STATE_GAME, STATE_GAMEOVER, STATE_WIN } GameState;
@@ -41,68 +41,6 @@ int map[MAP_ROWS][MAP_COLS] = {
     {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1}
 };
 
-// СПРАЙТЫ (16x16, вид сверху как в GTA 1-2)
-// Дэвид: 1-черный, 2-желтый, 3-синий, 4-кожа, 5-волосы, 6-белый
-unsigned char davidSprite[16][16] = {
-    {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
-    {0,0,0,0,0,0,5,5,5,5,0,0,0,0,0,0},
-    {0,0,0,0,0,5,5,5,5,5,5,0,0,0,0,0},
-    {0,0,0,0,5,5,5,5,5,5,5,5,0,0,0,0},
-    {0,0,0,0,5,5,5,5,5,5,5,5,0,0,0,0},
-    {0,0,0,0,0,4,4,4,4,4,4,0,0,0,0,0},
-    {0,0,0,2,2,2,2,2,2,2,2,2,2,0,0,0},
-    {0,0,2,2,2,2,1,1,1,1,2,2,2,2,0,0},
-    {0,0,2,2,2,1,1,1,1,1,1,2,2,2,0,0},
-    {0,0,2,2,2,1,1,1,1,1,1,2,2,2,0,0},
-    {0,0,2,2,2,2,1,1,1,1,2,2,2,2,0,0},
-    {0,0,0,3,3,3,3,3,3,3,3,3,3,0,0,0},
-    {0,0,0,3,3,3,0,0,0,0,3,3,3,0,0,0},
-    {0,0,0,3,3,3,0,0,0,0,3,3,3,0,0,0},
-    {0,0,0,1,1,1,0,0,0,0,1,1,1,0,0,0},
-    {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0}
-};
-
-// Враг (Арасака): 1-черный, 6-белый, 7-красный
-unsigned char enemySprite[16][16] = {
-    {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
-    {0,0,0,0,0,0,6,6,6,6,0,0,0,0,0,0},
-    {0,0,0,0,0,6,6,6,6,6,6,0,0,0,0,0},
-    {0,0,0,0,6,6,6,6,6,6,6,6,0,0,0,0},
-    {0,0,0,0,6,6,6,6,6,6,6,6,0,0,0,0},
-    {0,0,0,0,0,6,6,6,6,6,6,0,0,0,0,0},
-    {0,0,0,6,6,6,6,6,6,6,6,6,6,0,0,0},
-    {0,0,6,6,6,6,7,7,7,7,6,6,6,6,0,0},
-    {0,0,6,6,6,7,7,7,7,7,7,6,6,6,0,0},
-    {0,0,6,6,6,7,7,7,7,7,7,6,6,6,0,0},
-    {0,0,6,6,6,6,7,7,7,7,6,6,6,6,0,0},
-    {0,0,0,6,6,6,6,6,6,6,6,6,6,0,0,0},
-    {0,0,0,6,6,6,0,0,0,0,6,6,6,0,0,0},
-    {0,0,0,6,6,6,0,0,0,0,6,6,6,0,0,0},
-    {0,0,0,1,1,1,0,0,0,0,1,1,1,0,0,0},
-    {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0}
-};
-
-void DrawSprite(unsigned char sprite[16][16], float x, float y, float scale, float angle) {
-    for (int row = 0; row < 16; row++) {
-        for (int col = 0; col < 16; col++) {
-            int pixel = sprite[row][col];
-            if (pixel != 0) {
-                Color c = WHITE;
-                if (pixel == 1) c = BLACK;
-                else if (pixel == 2) c = (Color){255, 255, 0, 255};
-                else if (pixel == 3) c = (Color){50, 50, 150, 255};
-                else if (pixel == 4) c = (Color){255, 200, 150, 255};
-                else if (pixel == 5) c = (Color){40, 30, 20, 255};
-                else if (pixel == 6) c = (Color){200, 200, 200, 255};
-                else if (pixel == 7) c = (Color){200, 0, 0, 255};
-                
-                // Рисуем пиксель (без вращения для простоты, GTA 1-2 вид)
-                DrawRectangle(x + col * scale - 8 * scale, y + row * scale - 8 * scale, scale, scale, c);
-            }
-        }
-    }
-}
-
 int main(void) {
     SetConfigFlags(FLAG_VSYNC_HINT);
     InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Cyberpunk: Edgerunners - Night City");
@@ -113,6 +51,7 @@ int main(void) {
     float playerSpeed = 450.0f;
     int playerHealth = 100;
     int currentWeapon = 0;
+    float playerAngle = 0;
     
     float dashCooldown = 0;
     float sandevistanCooldown = 0;
@@ -149,6 +88,7 @@ int main(void) {
             enemies[i].shootTimer = 1.0f + (rand() % 100) / 100.0f;
             enemies[i].hp = 40;
             enemies[i].flashTimer = 0;
+            enemies[i].angle = 0;
         }
 
         for (int i = 0; i < MAX_BULLETS; i++) bullets[i].active = false;
@@ -196,6 +136,10 @@ int main(void) {
             checkY = (int)(nextY / TILE_SIZE);
             if (map[checkY][checkX] == 0 || map[checkY][checkX] == 2) playerPos.y = nextY;
 
+            // Угол поворота игрока (смотрит на мышку)
+            Vector2 mouse = GetMousePosition();
+            playerAngle = atan2f(mouse.y - playerPos.y, mouse.x - playerPos.x);
+
             if (dashCooldown > 0) dashCooldown -= GetFrameTime();
             if (IsKeyPressed(KEY_SPACE) && dashCooldown <= 0) {
                 float dashX = playerPos.x + moveDir.x * 120;
@@ -223,13 +167,11 @@ int main(void) {
                 static float shootTimer = 0;
                 shootTimer -= dt;
                 if (shootTimer <= 0) {
-                    Vector2 mouse = GetMousePosition();
-                    float angle = atan2f(mouse.y - playerPos.y, mouse.x - playerPos.x);
                     for (int i = 0; i < MAX_BULLETS; i++) {
                         if (!bullets[i].active) {
                             bullets[i].pos = playerPos;
                             float spread = ((float)(rand() % 100) / 100.0f - 0.5f) * (weaponSpread[currentWeapon] * 0.1f);
-                            float finalAngle = angle + spread;
+                            float finalAngle = playerAngle + spread;
                             bullets[i].vel.x = cosf(finalAngle) * 2000.0f;
                             bullets[i].vel.y = sinf(finalAngle) * 2000.0f;
                             bullets[i].active = true;
@@ -246,7 +188,7 @@ int main(void) {
                         for(int pp=0; pp<MAX_PARTICLES; pp++) {
                             if(particles[pp].life <= 0) {
                                 particles[pp].pos = playerPos;
-                                particles[pp].vel = (Vector2){ cosf(angle + (rand()%100-50)/200.0f)*300, sinf(angle + (rand()%100-50)/200.0f)*300 };
+                                particles[pp].vel = (Vector2){ cosf(playerAngle + (rand()%100-50)/200.0f)*300, sinf(playerAngle + (rand()%100-50)/200.0f)*300 };
                                 particles[pp].life = 0.2f;
                                 particles[pp].maxLife = 0.2f;
                                 particles[pp].color = YELLOW;
@@ -258,14 +200,13 @@ int main(void) {
                 }
             }
 
+            // Логика пуль, врагов и частиц (без изменений)
             for (int i = 0; i < MAX_BULLETS; i++) {
                 if (bullets[i].active) {
                     bullets[i].pos.x += bullets[i].vel.x * dt;
                     bullets[i].pos.y += bullets[i].vel.y * dt;
 
-                    if (map[(int)(bullets[i].pos.y/TILE_SIZE)][(int)(bullets[i].pos.x/TILE_SIZE)] == 1) {
-                        bullets[i].active = false;
-                    }
+                    if (map[(int)(bullets[i].pos.y/TILE_SIZE)][(int)(bullets[i].pos.x/TILE_SIZE)] == 1) bullets[i].active = false;
 
                     if (bullets[i].isEnemy) {
                         if (CheckCollisionCircles(bullets[i].pos, 5, playerPos, 12)) {
@@ -282,7 +223,6 @@ int main(void) {
                                 if (enemies[e].hp <= 0) {
                                     enemies[e].alive = false;
                                     shakeIntensity = 5.0f;
-                                    
                                     for (int p = 0; p < 30; p++) {
                                         for(int pp = 0; pp < MAX_PARTICLES; pp++) {
                                             if(particles[pp].life <= 0) {
@@ -322,14 +262,16 @@ int main(void) {
                         }
                     }
 
+                    // Враги смотрят на игрока
+                    enemies[e].angle = atan2f(dy, dx);
+
                     enemies[e].shootTimer -= dt;
                     if (enemies[e].shootTimer <= 0 && dist < 500) {
-                        float angle = atan2f(dy, dx);
                         for (int b = 0; b < MAX_BULLETS; b++) {
                             if (!bullets[b].active) {
                                 bullets[b].pos = enemies[e].pos;
-                                bullets[b].vel.x = cosf(angle) * 1000.0f;
-                                bullets[b].vel.y = sinf(angle) * 1000.0f;
+                                bullets[b].vel.x = cosf(enemies[e].angle) * 1000.0f;
+                                bullets[b].vel.y = sinf(enemies[e].angle) * 1000.0f;
                                 bullets[b].active = true;
                                 bullets[b].damage = 15;
                                 bullets[b].color = RED;
@@ -370,6 +312,7 @@ int main(void) {
 
         BeginMode2D(camera);
 
+        // Отрисовка карты
         for (int y = 0; y < MAP_ROWS; y++) {
             for (int x = 0; x < MAP_COLS; x++) {
                 int px = x * TILE_SIZE;
@@ -388,6 +331,7 @@ int main(void) {
             }
         }
 
+        // Частицы
         for (int i = 0; i < MAX_PARTICLES; i++) {
             if (particles[i].life > 0) {
                 float alpha = particles[i].life / particles[i].maxLife;
@@ -395,16 +339,41 @@ int main(void) {
             }
         }
 
+        // ОТРИСОВКА ВРАГОВ (ВИД СВЕРХУ)
         for (int i = 0; i < MAX_ENEMIES; i++) {
             if (enemies[i].alive) {
                 Color enemyColor = enemies[i].flashTimer > 0 ? WHITE : (Color){200, 0, 0, 255};
-                DrawCircle(enemies[i].pos.x, enemies[i].pos.y, 20, Fade(RED, 0.3f));
-                DrawSprite(enemySprite, enemies[i].pos.x, enemies[i].pos.y, 2.0f, 0);
+                
+                // Тень
+                DrawCircle(enemies[i].pos.x, enemies[i].pos.y, 15, Fade(BLACK, 0.3f));
+                // Тело (плечи)
+                DrawCircle(enemies[i].pos.x, enemies[i].pos.y, 12, enemyColor);
+                // Голова (макушка)
+                DrawCircle(enemies[i].pos.x, enemies[i].pos.y, 6, (Color){200, 200, 200, 255});
+                // Рука с оружием
+                float gunX = enemies[i].pos.x + cosf(enemies[i].angle) * 15;
+                float gunY = enemies[i].pos.y + sinf(enemies[i].angle) * 15;
+                DrawRectangle(gunX - 3, gunY - 3, 6, 6, BLACK);
             }
         }
 
-        DrawSprite(davidSprite, playerPos.x, playerPos.y, 2.0f, 0);
+        // ОТРИСОВКА ИГРОКА (ВИД СВЕРХУ)
+        // Тень
+        DrawCircle(playerPos.x, playerPos.y, 18, Fade(BLACK, 0.3f));
+        // Тело (желтая куртка)
+        DrawCircle(playerPos.x, playerPos.y, 14, (Color){255, 255, 0, 255});
+        // Голова (темные волосы)
+        DrawCircle(playerPos.x, playerPos.y, 8, (Color){40, 30, 20, 255});
+        // Рука с оружием
+        float gunX = playerPos.x + cosf(playerAngle) * 18;
+        float gunY = playerPos.y + sinf(playerAngle) * 18;
+        DrawRectangle(gunX - 4, gunY - 4, 8, 8, BLACK);
+        // Вспышка от выстрела (если недавно стреляли)
+        if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
+            DrawCircle(gunX, gunY, 6, YELLOW);
+        }
 
+        // Пули
         for (int i = 0; i < MAX_BULLETS; i++) {
             if (bullets[i].active) {
                 DrawCircle(bullets[i].pos.x, bullets[i].pos.y, 8, Fade(bullets[i].color, 0.3f));
@@ -414,6 +383,7 @@ int main(void) {
 
         EndMode2D();
 
+        // Интерфейс
         DrawText(TextFormat("HP: %d", playerHealth), 30, 30, 50, PINK);
         DrawText(TextFormat("HP: %d", playerHealth), 32, 32, 50, Fade(PINK, 0.3f));
 
@@ -426,29 +396,8 @@ int main(void) {
 
         if (state == STATE_MENU) {
             DrawRectangle(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, Fade(BLACK, 0.9f));
-            
-            // Дэвид в меню (большой)
-            for (int row = 0; row < 16; row++) {
-                for (int col = 0; col < 16; col++) {
-                    int pixel = davidSprite[row][col];
-                    if (pixel != 0) {
-                        Color c = WHITE;
-                        if (pixel == 1) c = BLACK;
-                        else if (pixel == 2) c = (Color){255, 255, 0, 255};
-                        else if (pixel == 3) c = (Color){50, 50, 150, 255};
-                        else if (pixel == 4) c = (Color){255, 200, 150, 255};
-                        else if (pixel == 5) c = (Color){40, 30, 20, 255};
-                        DrawRectangle(SCREEN_WIDTH/2 - 160 + col * 20, SCREEN_HEIGHT/2 - 250 + row * 20, 20, 20, c);
-                    }
-                }
-            }
-
-            DrawText("CYBERPUNK: EDGERUNNERS", SCREEN_WIDTH/2 - 300, SCREEN_HEIGHT/2 + 150, 50, YELLOW);
-            DrawText("PRESS ENTER TO START", SCREEN_WIDTH/2 - 200, SCREEN_HEIGHT/2 + 220, 40, WHITE);
-            
-            if ((int)(GetTime() * 2) % 2 == 0) {
-                DrawRectangleLines(20, 20, SCREEN_WIDTH - 40, SCREEN_HEIGHT - 40, PINK);
-            }
+            DrawText("CYBERPUNK: EDGERUNNERS", SCREEN_WIDTH/2 - 300, SCREEN_HEIGHT/2 - 50, 50, YELLOW);
+            DrawText("PRESS ENTER TO START", SCREEN_WIDTH/2 - 200, SCREEN_HEIGHT/2 + 50, 40, WHITE);
         }
 
         if (state == STATE_GAMEOVER) {
