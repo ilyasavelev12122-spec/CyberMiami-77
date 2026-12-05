@@ -24,11 +24,8 @@ int map[MAP_ROWS][MAP_COLS];
 void GenerateMap() {
     for (int y = 0; y < MAP_ROWS; y++) {
         for (int x = 0; x < MAP_COLS; x++) {
-            if (x == 0 || x == MAP_COLS - 1 || y == 0 || y == MAP_ROWS - 1) {
-                map[y][x] = 1; 
-            } else {
-                map[y][x] = 0; 
-            }
+            if (x == 0 || x == MAP_COLS - 1 || y == 0 || y == MAP_ROWS - 1) map[y][x] = 1; 
+            else map[y][x] = 0; 
         }
     }
     for (int x = 10; x < 15; x++) { map[5][x] = 1; }
@@ -39,8 +36,11 @@ void GenerateMap() {
 
 int main(void) {
     SetConfigFlags(FLAG_FULLSCREEN_MODE | FLAG_VSYNC_HINT);
-    InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Hotline Miami: Night City 2077 - ULTRA");
+    InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Cyberpunk: Edgerunners - Night City");
     SetTargetFPS(60);
+
+    // Загружаем текстуру Дэвида
+    Texture2D davidTex = LoadTexture("david.png");
 
     GameState state = STATE_MENU;
     Vector2 playerPos = { SCREEN_WIDTH/2, SCREEN_HEIGHT/2 };
@@ -342,10 +342,17 @@ int main(void) {
         Vector2 mouse = GetMousePosition();
         float angle = atan2f(mouse.y - playerPos.y, mouse.x - playerPos.x);
         
-        DrawCircle(playerPos.x, playerPos.y, 30, Fade(SKYBLUE, 0.2f));
-        DrawRectangle(playerPos.x - 15, playerPos.y - 15, 30, 30, (Color){0, 150, 255, 255});
-        DrawRectangleLines(playerPos.x - 15, playerPos.y - 15, 30, 30, WHITE);
-        DrawLine(playerPos.x, playerPos.y, playerPos.x + cosf(angle)*50, playerPos.y + sinf(angle)*50, Fade(SKYBLUE, 0.5f));
+        // Отрисовка Дэвида (спрайт)
+        if (davidTex.id != 0) {
+            // Спрайт будет поворачиваться в сторону мышки
+            Rectangle source = { 0.0f, 0.0f, (float)davidTex.width, (float)davidTex.height };
+            Rectangle dest = { playerPos.x, playerPos.y, 60.0f, 80.0f }; // Размер персонажа
+            Vector2 origin = { dest.width / 2.0f, dest.height / 2.0f }; // Центр для вращения
+            DrawTexturePro(davidTex, source, dest, origin, (angle * 180.0f / PI) + 90.0f, WHITE);
+        } else {
+            // Если текстура не загрузилась, рисуем желтый квадрат
+            DrawRectangle(playerPos.x - 15, playerPos.y - 15, 30, 30, YELLOW);
+        }
 
         for (int i = 0; i < MAX_BULLETS; i++) {
             if (bullets[i].active) {
@@ -368,9 +375,19 @@ int main(void) {
 
         if (state == STATE_MENU) {
             DrawRectangle(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, Fade(BLACK, 0.9f));
-            DrawText("HOTLINE MIAMI", SCREEN_WIDTH/2 - 300, SCREEN_HEIGHT/2 - 150, 100, PINK);
-            DrawText("NIGHT CITY 2077", SCREEN_WIDTH/2 - 240, SCREEN_HEIGHT/2 - 30, 60, SKYBLUE);
-            DrawText("PRESS ENTER TO START", SCREEN_WIDTH/2 - 200, SCREEN_HEIGHT/2 + 80, 40, WHITE);
+            
+            if (davidTex.id != 0) {
+                // Рисуем Дэвида в меню (большой)
+                Rectangle source = { 0.0f, 0.0f, (float)davidTex.width, (float)davidTex.height };
+                Rectangle dest = { SCREEN_WIDTH/2.0f, SCREEN_HEIGHT/2.0f - 100, 200.0f, 300.0f };
+                Vector2 origin = { dest.width / 2.0f, dest.height / 2.0f };
+                DrawTexturePro(davidTex, source, dest, origin, 0.0f, WHITE);
+            } else {
+                DrawRectangle(SCREEN_WIDTH/2 - 50, SCREEN_HEIGHT/2 - 100, 100, 150, YELLOW);
+            }
+
+            DrawText("CYBERPUNK: EDGERUNNERS", SCREEN_WIDTH/2 - 300, SCREEN_HEIGHT/2 + 150, 50, YELLOW);
+            DrawText("PRESS ENTER TO START", SCREEN_WIDTH/2 - 200, SCREEN_HEIGHT/2 + 220, 40, WHITE);
             
             if ((int)(GetTime() * 2) % 2 == 0) {
                 DrawRectangleLines(20, 20, SCREEN_WIDTH - 40, SCREEN_HEIGHT - 40, PINK);
@@ -392,6 +409,8 @@ int main(void) {
         EndDrawing();
     }
 
+    // Выгружаем текстуру при выходе
+    if (davidTex.id != 0) UnloadTexture(davidTex);
     CloseWindow();
     return 0;
 }
