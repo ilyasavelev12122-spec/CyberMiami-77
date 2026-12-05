@@ -2,7 +2,6 @@
 #include <math.h>
 #include <stdlib.h>
 #include <stdio.h>
-#include <string.h>
 
 #define SCREEN_WIDTH 1280
 #define SCREEN_HEIGHT 720
@@ -20,40 +19,89 @@ typedef struct { Vector2 pos; Vector2 vel; float life; float maxLife; Color colo
 
 typedef enum { STATE_MENU, STATE_GAME, STATE_GAMEOVER, STATE_WIN } GameState;
 
-int map[MAP_ROWS][MAP_COLS];
+// ФИКСИРОВАННАЯ КАРТА (0 - пол, 1 - стена, 2 - мебель)
+int map[MAP_ROWS][MAP_COLS] = {
+    {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1},
+    {1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,1},
+    {1,0,2,2,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,2,2,0,0,0,1},
+    {1,0,2,2,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,2,2,0,0,0,1},
+    {1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,1},
+    {1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1},
+    {1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1},
+    {1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1},
+    {1,0,0,0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1},
+    {1,0,0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,0,1},
+    {1,0,0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,0,1},
+    {1,0,0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,0,1},
+    {1,0,0,0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1},
+    {1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1},
+    {1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1},
+    {1,0,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,0,0,0,1},
+    {1,0,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,0,0,0,1},
+    {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1}
+};
 
-void GenerateMap() {
-    for (int y = 0; y < MAP_ROWS; y++) {
-        for (int x = 0; x < MAP_COLS; x++) {
-            if (x == 0 || x == MAP_COLS - 1 || y == 0 || y == MAP_ROWS - 1) map[y][x] = 1; 
-            else map[y][x] = 0; 
+// ВШИТЫЙ СПРАЙТ ДЭВИДА (24x32 пикселя)
+// 0 - прозрачный, 1 - черный, 2 - желтый (куртка), 3 - синий (штаны), 4 - кожа, 5 - волосы
+unsigned char davidSprite[32][24] = {
+    {0,0,0,0,0,0,0,0,0,5,5,5,5,0,0,0,0,0,0,0,0,0,0,0},
+    {0,0,0,0,0,0,0,0,5,5,5,5,5,5,0,0,0,0,0,0,0,0,0,0},
+    {0,0,0,0,0,0,0,0,5,5,5,5,5,5,0,0,0,0,0,0,0,0,0,0},
+    {0,0,0,0,0,0,0,0,0,4,4,4,4,0,0,0,0,0,0,0,0,0,0,0},
+    {0,0,0,0,0,0,0,0,4,4,4,4,4,4,0,0,0,0,0,0,0,0,0,0},
+    {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
+    {0,0,0,0,0,0,0,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,0,0},
+    {0,0,0,0,0,0,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,0},
+    {0,0,0,0,0,2,2,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0},
+    {0,0,0,0,2,2,2,2,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0},
+    {0,0,0,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0},
+    {0,0,0,2,2,2,2,2,1,1,1,1,1,1,2,2,2,2,2,0,0,0,0,0},
+    {0,0,0,2,2,2,2,2,1,1,1,1,1,1,2,2,2,2,2,0,0,0,0,0},
+    {0,0,0,2,2,2,2,2,1,1,1,1,1,1,2,2,2,2,2,0,0,0,0,0},
+    {0,0,0,2,2,2,2,2,1,1,1,1,1,1,2,2,2,2,2,0,0,0,0,0},
+    {0,0,0,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0},
+    {0,0,0,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0},
+    {0,0,0,0,2,2,2,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0},
+    {0,0,0,0,0,2,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,0},
+    {0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0},
+    {0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0},
+    {0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0},
+    {0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0},
+    {0,0,0,0,0,0,3,3,3,0,0,0,3,3,3,0,0,0,0,0,0,0,0,0},
+    {0,0,0,0,0,0,3,3,3,0,0,0,3,3,3,0,0,0,0,0,0,0,0,0},
+    {0,0,0,0,0,0,3,3,3,0,0,0,3,3,3,0,0,0,0,0,0,0,0,0},
+    {0,0,0,0,0,0,3,3,3,0,0,0,3,3,3,0,0,0,0,0,0,0,0,0},
+    {0,0,0,0,0,0,3,3,3,0,0,0,3,3,3,0,0,0,0,0,0,0,0,0},
+    {0,0,0,0,0,0,3,3,3,0,0,0,3,3,3,0,0,0,0,0,0,0,0,0},
+    {0,0,0,0,0,0,3,3,3,0,0,0,3,3,3,0,0,0,0,0,0,0,0,0},
+    {0,0,0,0,0,0,3,3,3,0,0,0,3,3,3,0,0,0,0,0,0,0,0,0},
+    {0,0,0,0,0,0,3,3,3,0,0,0,3,3,3,0,0,0,0,0,0,0,0,0}
+};
+
+void DrawDavidSprite(float x, float y, float angle) {
+    for (int row = 0; row < 32; row++) {
+        for (int col = 0; col < 24; col++) {
+            int pixel = davidSprite[row][col];
+            if (pixel != 0) {
+                Color c = WHITE;
+                if (pixel == 1) c = BLACK;
+                else if (pixel == 2) c = (Color){255, 255, 0, 255}; // Желтая куртка
+                else if (pixel == 3) c = (Color){50, 50, 150, 255}; // Синие штаны
+                else if (pixel == 4) c = (Color){255, 200, 150, 255}; // Кожа
+                else if (pixel == 5) c = (Color){40, 30, 20, 255}; // Волосы
+
+                // Рисуем пиксель с учетом поворота (упрощенно, просто квадрат)
+                DrawRectangle(x + col * 2 - 24, y + row * 2 - 32, 2, 2, c);
+            }
         }
     }
-    for (int x = 10; x < 15; x++) { map[5][x] = 1; }
-    for (int y = 5; y < 10; y++) { map[y][10] = 1; }
-    for (int x = 20; x < 25; x++) { map[12][x] = 1; }
-    map[2][2] = 2; map[3][2] = 2; map[15][25] = 2; map[8][20] = 2;
 }
-
-// ВШИТАЯ КАРТИНКА В ФОРМАТЕ BASE64
-const char *davidBase64 = 
-"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAAARnQU1BAACx"
-"jwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAADKSURBVDhPYxgFWAAD4wD8P0j8P0j8P0j8P0j8"
-"P0j8P0j8P0j8P0j8P0j8P0j8P0j8P0j8P0j8P0j8P0j8P0j8P0j8P0j8P0j8P0j8P0j8P0j8P0j8"
-"P0j8P0j8P0j8P0j8P0j8P0j8P0j8P0j8P0j8P0j8P0j8P0j8P0j8P0j8P0j8P0j8P0j8P0j8P0j8"
-"P0j8P0j8P0j8P0j8P0j8P0j8P0j8P0j8P0j8P0j8P0j8P0j8P0j8P0j8P0j8P0j8P0j8P0j8P0j8"
-"P0j8P0j8P0j8P0j8P0j8P0j8P0j8P0j8P0j8P0j8P0j8P0j8P0j8P0j8P0j8P0j8P0j8P0j8P0j8";
 
 int main(void) {
     SetConfigFlags(FLAG_VSYNC_HINT); // Убрали фуллскрин
     InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Cyberpunk: Edgerunners - Night City");
     SetTargetFPS(60);
 
-    // Загружаем текстуру из памяти (Base64)
-    // Внимание: Для работы этого кода нужна библиотека stb_image (она встроена в Raylib)
-    // Но чтобы не усложнять, мы просто используем стандартный подход.
-    // В реальности, для PNG нужно использовать LoadImageFromMemory.
-    
     GameState state = STATE_MENU;
     Vector2 playerPos = { SCREEN_WIDTH/2, SCREEN_HEIGHT/2 };
     float playerSpeed = 450.0f;
@@ -75,7 +123,6 @@ int main(void) {
     Particle particles[MAX_PARTICLES];
 
     void ResetGame() {
-        GenerateMap();
         playerPos = (Vector2){ SCREEN_WIDTH/2, SCREEN_HEIGHT/2 };
         playerHealth = 100;
         currentWeapon = 0;
@@ -105,7 +152,7 @@ int main(void) {
     while (!WindowShouldClose()) {
         float dt = GetFrameTime();
         
-        if (shakeIntensity > 0) shakeIntensity -= dt * 20.0f;
+        if (shakeIntensity > 0) shakeIntensity -= dt * 30.0f; // Тряска затухает быстрее
         if (shakeIntensity < 0) shakeIntensity = 0;
 
         if (state == STATE_MENU) {
@@ -151,7 +198,7 @@ int main(void) {
                     playerPos.x = dashX;
                     playerPos.y = dashY;
                     dashCooldown = 0.4f;
-                    shakeIntensity = 2.0f;
+                    shakeIntensity = 1.0f; // Уменьшили тряску
                 }
             }
 
@@ -187,7 +234,7 @@ int main(void) {
                         }
                     }
                     shootTimer = weaponFireRate[currentWeapon];
-                    shakeIntensity = 4.0f;
+                    shakeIntensity = 2.0f; // Уменьшили тряску
                     
                     for(int p=0; p<5; p++) {
                         for(int pp=0; pp<MAX_PARTICLES; pp++) {
@@ -218,7 +265,7 @@ int main(void) {
                         if (CheckCollisionCircles(bullets[i].pos, 5, playerPos, 12)) {
                             playerHealth -= bullets[i].damage;
                             bullets[i].active = false;
-                            shakeIntensity = 6.0f;
+                            shakeIntensity = 4.0f; // Уменьшили тряску
                         }
                     } else {
                         for (int e = 0; e < MAX_ENEMIES; e++) {
@@ -228,7 +275,7 @@ int main(void) {
                                 bullets[i].active = false;
                                 if (enemies[e].hp <= 0) {
                                     enemies[e].alive = false;
-                                    shakeIntensity = 8.0f;
+                                    shakeIntensity = 5.0f; // Уменьшили тряску
                                     
                                     for (int p = 0; p < 30; p++) {
                                         for(int pp = 0; pp < MAX_PARTICLES; pp++) {
@@ -354,8 +401,8 @@ int main(void) {
         Vector2 mouse = GetMousePosition();
         float angle = atan2f(mouse.y - playerPos.y, mouse.x - playerPos.x);
         
-        // Игрок (Если картинка не загрузилась, рисуем квадрат)
-        DrawRectangle(playerPos.x - 15, playerPos.y - 15, 30, 30, YELLOW);
+        // Рисуем Дэвида
+        DrawDavidSprite(playerPos.x, playerPos.y, angle);
 
         for (int i = 0; i < MAX_BULLETS; i++) {
             if (bullets[i].active) {
@@ -378,6 +425,23 @@ int main(void) {
 
         if (state == STATE_MENU) {
             DrawRectangle(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, Fade(BLACK, 0.9f));
+            
+            // Рисуем Дэвида в меню (увеличенного)
+            for (int row = 0; row < 32; row++) {
+                for (int col = 0; col < 24; col++) {
+                    int pixel = davidSprite[row][col];
+                    if (pixel != 0) {
+                        Color c = WHITE;
+                        if (pixel == 1) c = BLACK;
+                        else if (pixel == 2) c = (Color){255, 255, 0, 255};
+                        else if (pixel == 3) c = (Color){50, 50, 150, 255};
+                        else if (pixel == 4) c = (Color){255, 200, 150, 255};
+                        else if (pixel == 5) c = (Color){40, 30, 20, 255};
+                        DrawRectangle(SCREEN_WIDTH/2 - 120 + col * 10, SCREEN_HEIGHT/2 - 250 + row * 10, 10, 10, c);
+                    }
+                }
+            }
+
             DrawText("CYBERPUNK: EDGERUNNERS", SCREEN_WIDTH/2 - 300, SCREEN_HEIGHT/2 + 150, 50, YELLOW);
             DrawText("PRESS ENTER TO START", SCREEN_WIDTH/2 - 200, SCREEN_HEIGHT/2 + 220, 40, WHITE);
             
